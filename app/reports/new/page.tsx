@@ -22,8 +22,11 @@ export default function NewReportPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const keywordIsUrl = /^(https?:\/\/|www\.)|\.(com|net|org|co|us|biz)(\/|$)/i.test(keyword.trim());
+
   const canSubmit =
     !submitting &&
+    !keywordIsUrl &&
     clientName.trim() &&
     domain.trim() &&
     keyword.trim() &&
@@ -88,6 +91,13 @@ export default function NewReportPage() {
               <label className="text-sm font-medium text-gray-700" htmlFor="keyword">Target keyword</label>
               <input id="keyword" className={inputCls} placeholder="e.g. funeral home"
                 value={keyword} onChange={(e) => setKeyword(e.target.value)} disabled={submitting} required />
+              {keywordIsUrl ? (
+                <p className="text-xs text-red-600">
+                  That looks like a website. Enter what customers search for, e.g. &quot;home care&quot;. The client&apos;s site goes in the domain field.
+                </p>
+              ) : (
+                <p className="text-xs text-gray-400">What customers type into Google, not the business name.</p>
+              )}
             </div>
 
             <div className="flex flex-col gap-1.5">
