@@ -24,3 +24,19 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Client report → "Download PDF" uses the browser's print-to-PDF */
+@page {
+  size: letter;
+  margin: 12mm;
+}
+
+@media print {
+  html, body {
+    background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  a { text-decoration: none; }
+  tr { break-inside: avoid; }
+}

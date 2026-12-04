@@ -5,6 +5,9 @@ import { usePathname } from "next/navigation";
 
 export default function Nav() {
   const path = usePathname();
+  // Individual reports have their own toolbar and are shared with clients
+  if (/^\/reports\/(?!new$)[^/]+$/.test(path)) return null;
+
   const link = (href: string, label: string) => (
     <Link
       href={href}
@@ -25,6 +28,9 @@ export default function Nav() {
         {link("/", "Automated Search")}
         {link("/manual", "Manual GBP Lookup")}
         {link("/brand-visibility", "Brand Visibility")}
+        <span className="w-px h-5 bg-gray-200 mx-2" />
+        {link("/reports/new", "Client Report")}
+        {link("/reports", "History")}
       </div>
     </nav>
   );
