@@ -37,6 +37,7 @@ export interface Report {
   errors: { maps: string | null; search: string | null; brand: string | null };
   mapsRank: number | null;
   searchRank: number | null;
+  clientGbp: { url: string; name: string; rating: number | null; reviewCount: number | null } | null;
   summary: ReportSummary;
   previous: ReportSummary | null;
 }

@@ -146,10 +146,16 @@ function CompetitorTable({ list, clientRank, limit = 10 }: { list: Competitor[];
 
 // ─── Competitive gap ─────────────────────────────────────────────────────────
 
-function CompetitiveGap({ list, clientRank, clientName }: { list: Competitor[]; clientRank: number | null; clientName: string }) {
+function CompetitiveGap({ list, clientRank, clientName, fallback }: {
+  list: Competitor[];
+  clientRank: number | null;
+  clientName: string;
+  /** Client's own review data when they aren't in the list (from their Google profile) */
+  fallback: { rating: number | null; reviewCount: number | null } | null;
+}) {
   const leaders = list.filter((c) => c.rank !== clientRank).slice(0, 3);
   if (leaders.length === 0) return null;
-  const client = clientRank !== null ? list.find((c) => c.rank === clientRank) : null;
+  const client = (clientRank !== null ? list.find((c) => c.rank === clientRank) : null) ?? fallback;
 
   const rated = leaders.filter((c) => c.rating !== null);
   const avgRating = rated.length ? rated.reduce((s, c) => s + c.rating!, 0) / rated.length : null;
@@ -169,14 +175,25 @@ function CompetitiveGap({ list, clientRank, clientName }: { list: Competitor[]; 
         <p className="text-xs text-blue-700 uppercase tracking-wide font-medium">{clientName}</p>
         {client ? (
           <>
-            <p className="mt-1 text-gray-900"><span className="text-xl font-bold">{client.rating !== null ? `★ ${client.rating.toFixed(1)}` : "—"}</span></p>
+            <p className="mt-1 text-gray-900">
+              <span className="text-xl font-bold">
+                {client.rating !== null ? `★ ${client.rating.toFixed(1)}` : client.reviewCount === 0 ? "No rating" : "—"}
+              </span>
+            </p>
             <p className="text-gray-600">{client.reviewCount !== null ? `${client.reviewCount.toLocaleString()} reviews` : "—"}</p>
+            {clientRank === null && <p className="text-xs text-gray-500 mt-1">Not in the top {list.length} Google Maps results</p>}
           </>
         ) : (
           <p className="mt-1 text-gray-500">Not found in the Google Maps results</p>
         )}
       </div>
-      {reviewGap !== null && reviewGap > 0 && (
+      {client?.reviewCount === 0 ? (
+        <p className="sm:col-span-2 text-gray-700">
+          {clientName} has <strong>no Google reviews yet</strong>, while the top competitors average{" "}
+          <strong>{avgReviews?.toLocaleString() ?? "several"} reviews</strong>. Getting reviews is the single
+          biggest opportunity to start ranking in Google Maps.
+        </p>
+      ) : reviewGap !== null && reviewGap > 0 && (
         <p className="sm:col-span-2 text-gray-700">
           The top competitors average <strong>{reviewGap.toLocaleString()} more reviews</strong> than {clientName}.
           Review volume is one of the strongest local ranking signals.
@@ -437,8 +454,17 @@ export default function ReportPage({
             sub={s.searchTotal !== null ? `out of ${s.searchTotal} results` : undefined}
             delta={prev && s.searchTotal !== null ? <RankDelta current={s.searchRank} previous={prev.searchTotal !== null ? prev.searchRank : undefined} /> : null} />
           <Kpi label="Google reviews"
-            value={s.rating !== null ? `★ ${s.rating.toFixed(1)}` : loading.maps || loading.brand ? <Spinner className="w-5 h-5" /> : "—"}
-            sub={s.reviewCount !== null ? `${s.reviewCount.toLocaleString()} reviews` : undefined}
+            value={
+              s.rating !== null ? `★ ${s.rating.toFixed(1)}`
+              : s.reviewCount === 0 ? <span className="text-red-600 text-xl">No reviews yet</span>
+              : running ? <Spinner className="w-5 h-5" />
+              : "—"
+            }
+            sub={
+              s.reviewCount === 0 ? "Google profile has 0 reviews"
+              : s.reviewCount !== null ? `${s.reviewCount.toLocaleString()} reviews`
+              : !running ? "Couldn't read review data" : undefined
+            }
             delta={prev ? <CountDelta current={s.reviewCount} previous={prev.reviewCount} /> : null} />
           <Kpi label="Brand search features"
             value={featuresOwned !== null ? <>{featuresOwned}<span className="text-gray-400 text-lg">/{report.brand!.serpFeatures.length}</span></> : loading.brand ? <Spinner className="w-5 h-5" /> : "—"}
@@ -454,7 +480,8 @@ export default function ReportPage({
 
         {report.maps && report.maps.length > 0 && (
           <Section title="How you compare to the top competitors" subtitle="Based on Google Maps results">
-            <CompetitiveGap list={report.maps} clientRank={report.mapsRank} clientName={report.clientName} />
+            <CompetitiveGap list={report.maps} clientRank={report.mapsRank} clientName={report.clientName}
+              fallback={s.rating !== null || s.reviewCount !== null ? { rating: s.rating, reviewCount: s.reviewCount } : null} />
           </Section>
         )}
 
